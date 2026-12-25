@@ -43,8 +43,8 @@ python -m venv .venv
 pip install torch --index-url https://download.pytorch.org/whl/cu124
 pip install -r requirements.txt
 
-# Kiểm thử hệ thống
-pytest
+<!-- # Kiểm thử hệ thống
+pytest -->
 ```
 
 ### 1. Chạy giao diện Web (Streamlit)
