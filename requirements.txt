@@ -1,12 +1,6 @@
-# Cài PyTorch bản có CUDA theo hướng dẫn tại https://pytorch.org/get-started/locally/
-# Ví dụ (CUDA 12.4):  pip install torch --index-url https://download.pytorch.org/whl/cu124
-torch>=2.1
-numpy>=1.24
-Pillow>=10.0
+torch>=2.2.0
+numpy>=1.26.0
+Pillow>=10.0.0
 sympy>=1.12
-
-# Giao diện Web (app.py)
-streamlit>=1.32
-
-# Kiểm thử (tests/)
-pytest>=7.0
+streamlit>=1.48.0
+pytest>=7.4.0
