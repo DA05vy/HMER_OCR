@@ -4,79 +4,155 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap');
+
+    :root {
+      --shell-bg: #181B19;
+      --shell-border: rgba(244, 245, 244, 0.10);
+      --btn-bg: #212523;
+      --btn-hover: #2A2F2C;
+      --btn-border: rgba(244, 245, 244, 0.14);
+      --btn-text: #F4F5F4;
+      --btn-active-bg: #2E3430;
+      --btn-active-border: #3F8F6B;
+      --primary-bg: #F4F5F4;
+      --primary-hover: #E3E7E4;
+      --primary-text: #111312;
+      --danger-text: #E89A9A;
+      --danger-border: rgba(232, 154, 154, 0.35);
+      --text-muted: #8E9792;
+      --focus-ring: #3F8F6B;
+      --ease-base: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body[data-ui-mode="light"] {
+      --shell-bg: #FFFFFF;
+      --shell-border: rgba(20, 23, 21, 0.10);
+      --btn-bg: #F3F4F1;
+      --btn-hover: #E8EAE5;
+      --btn-border: rgba(20, 23, 21, 0.14);
+      --btn-text: #141715;
+      --btn-active-bg: #E3EFE8;
+      --btn-active-border: #1E5A3F;
+      --primary-bg: #1E5A3F;
+      --primary-hover: #174932;
+      --primary-text: #FFFFFF;
+      --danger-text: #B43C3C;
+      --danger-border: rgba(180, 60, 60, 0.30);
+      --text-muted: #67716B;
+      --focus-ring: #1E5A3F;
+    }
+
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
       background: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #e5e7eb;
+      font-family: 'Manrope', sans-serif;
+      font-style: normal;
+      color: var(--btn-text);
       user-select: none;
     }
-    .wrap {
+
+    .shell {
+      background-color: var(--shell-bg);
+      border: 1px solid var(--shell-border);
+      border-radius: 16px;
+      padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding: 4px 2px 6px 2px;
     }
+
     .toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      padding: 4px;
     }
+
     .btn-group {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
+
     button {
-      border: 1px solid #475569;
-      background: #1e293b;
-      color: #f8fafc;
-      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--btn-border);
+      background-color: var(--btn-bg);
+      color: var(--btn-text);
+      padding: 8px 12px;
       border-radius: 8px;
-      font-size: 13px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 14px;
+      line-height: 20px;
       font-weight: 500;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+      transition: background-color 200ms var(--ease-base),
+                  border-color 200ms var(--ease-base),
+                  color 200ms var(--ease-base),
+                  transform 180ms var(--ease-base);
     }
-    button:hover { background: #334155; border-color: #64748b; }
-    button:active { transform: translateY(1px); }
+    button:hover {
+      background-color: var(--btn-hover);
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    button:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
     button.active {
-      background: #2563eb;
-      border-color: #3b82f6;
-      color: #ffffff;
+      background-color: var(--btn-active-bg);
+      border-color: var(--btn-active-border);
     }
+
     button.primary {
-      background: #16a34a;
-      border-color: #22c55e;
-      color: #ffffff;
+      background-color: var(--primary-bg);
+      border-color: var(--primary-bg);
+      color: var(--primary-text);
+      font-weight: 600;
     }
-    button.primary:hover { background: #15803d; }
+    button.primary:hover {
+      background-color: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
     button.danger {
-      background: #7f1d1d;
-      border-color: #b91c1c;
+      color: var(--danger-text);
+      border-color: var(--danger-border);
     }
-    button.danger:hover { background: #991b1b; }
+
     .hint {
+      font-family: 'Geist Mono', monospace;
+      font-variant-numeric: tabular-nums;
       font-size: 12px;
-      color: #94a3b8;
+      line-height: 16px;
+      font-weight: 400;
+      color: var(--text-muted);
     }
+
     .board-frame {
       position: relative;
       width: 100%;
-      border-radius: 12px;
+      border-radius: 8px;
       overflow: hidden;
-      border: 3px solid #6b4f35;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      border: 3px solid #5B432F;
+      background-color: #1E4D37;
     }
     .board-frame.whiteboard {
-      border-color: #cbd5e1;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      border: 1px solid rgba(20, 23, 21, 0.16);
+      background-color: #FFFFFF;
     }
+
     canvas {
       display: block;
       width: 100%;
@@ -84,20 +160,57 @@
       touch-action: none;
       cursor: crosshair;
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+    }
   </style>
 </head>
-<body>
-  <div class="wrap">
+<body data-ui-mode="dark">
+  <div class="shell">
     <div class="toolbar">
       <div class="btn-group">
-        <button id="btnPen" class="active" type="button">✏️ Bút viết</button>
-        <button id="btnEraser" type="button">🧽 Tẩy</button>
-        <button id="btnUndo" type="button">↩️ Hoàn tác</button>
-        <button id="btnClear" class="danger" type="button">🗑️ Xóa bảng</button>
+        <button id="btnPen" class="active" type="button" aria-label="Chọn bút viết">
+          <svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M92.69,216H48a8,8,0,0,1-8-8V163.31a8,8,0,0,1,2.34-5.65L165.66,34.34a8,8,0,0,1,11.31,0L221.66,79a8,8,0,0,1,0,11.31L98.34,213.66A8,8,0,0,1,92.69,216Z"/>
+            <line x1="136" y1="64" x2="192" y2="120"/>
+          </svg>
+          <span>Phấn viết</span>
+        </button>
+        <button id="btnEraser" type="button" aria-label="Chọn tẩy">
+          <svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M111,216H216"/>
+            <path d="M91.55,216,35.31,159.76a16,16,0,0,1,0-22.63L148.44,24a16,16,0,0,1,22.63,0l56.57,56.57a16,16,0,0,1,0,22.63L114.51,216Z"/>
+            <line x1="96" y1="76.44" x2="175.56" y2="156"/>
+          </svg>
+          <span>Tẩy</span>
+        </button>
+        <button id="btnUndo" type="button" aria-label="Hoàn tác nét vừa vẽ">
+          <svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="80 136 32 88 80 40"/>
+            <path d="M32,88H160a64,64,0,0,1,0,128H112"/>
+          </svg>
+          <span>Hoàn tác</span>
+        </button>
+        <button id="btnClear" class="danger" type="button" aria-label="Xóa toàn bộ bảng">
+          <svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="216" y1="56" x2="40" y2="56"/>
+            <line x1="104" y1="104" x2="104" y2="168"/>
+            <line x1="152" y1="104" x2="152" y2="168"/>
+            <path d="M200,56V208a8,8,0,0,1-8,8H64a8,8,0,0,1-8-8V56"/>
+            <path d="M168,56V40a16,16,0,0,0-16-16H104A16,16,0,0,0,88,40V56"/>
+          </svg>
+          <span>Xóa bảng</span>
+        </button>
       </div>
       <div class="btn-group">
-        <span id="statusText" class="hint">Viết công thức bằng chuột hoặc bút cảm ứng</span>
-        <button id="btnSubmit" class="primary" type="button">🔍 Nhận dạng &amp; Giải</button>
+        <span id="statusText" class="hint">Viết công thức lên bảng</span>
+        <button id="btnSubmit" class="primary" type="button" aria-label="Nhận dạng và giải biểu thức">
+          <svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="40 144 96 200 224 72"/>
+          </svg>
+          <span>Nhận dạng và giải</span>
+        </button>
       </div>
     </div>
     <div id="boardFrame" class="board-frame">
@@ -119,9 +232,10 @@
     let config = {
       width: 860,
       height: 240,
-      strokeWidth: 6,
+      strokeWidth: 5,
       theme: "blackboard",
-      realtime: true,
+      uiMode: "dark",
+      realtime: false,
       debounceMs: 450,
     };
 
@@ -136,33 +250,55 @@
     }
 
     function updateFrameHeight() {
-      const h = Math.ceil(document.body.scrollHeight) + 6;
+      const h = Math.ceil(document.body.scrollHeight) + 8;
       postToStreamlit("streamlit:setFrameHeight", { height: h });
     }
 
     function themeColors() {
       if (config.theme === "whiteboard") {
-        return { bg: "#ffffff", fg: "#111827", guide: "rgba(148, 163, 184, 0.35)" };
+        return {
+          bg: "#FFFFFF",
+          fg: "#141715",
+          grid: "rgba(20, 23, 21, 0.05)",
+          guide: "rgba(20, 23, 21, 0.22)",
+        };
       }
-      return { bg: "#14261d", fg: "#f8fafc", guide: "rgba(255, 255, 255, 0.14)" };
+      return {
+        bg: "#1E4D37",
+        fg: "#F7F9F4",
+        grid: "rgba(255, 255, 255, 0.06)",
+        guide: "rgba(255, 255, 255, 0.24)",
+      };
     }
 
     function drawStrokesOn(targetCtx, w, h, withGuides, exportPure = false) {
       const colors = exportPure
-        ? { bg: "#000000", fg: "#ffffff", guide: "transparent" }
+        ? { bg: "#000000", fg: "#FFFFFF", grid: "transparent", guide: "transparent" }
         : themeColors();
       targetCtx.save();
       targetCtx.fillStyle = colors.bg;
       targetCtx.fillRect(0, 0, w, h);
 
       if (withGuides) {
-        // Đường kẻ mờ gợi ý vị trí dòng chính và vị trí số mũ
+        targetCtx.strokeStyle = colors.grid;
+        targetCtx.lineWidth = 1;
+        targetCtx.beginPath();
+        for (let x = 32; x < w; x += 32) {
+          targetCtx.moveTo(x + 0.5, 0);
+          targetCtx.lineTo(x + 0.5, h);
+        }
+        for (let y = 32; y < h; y += 32) {
+          targetCtx.moveTo(0, y + 0.5);
+          targetCtx.lineTo(w, y + 0.5);
+        }
+        targetCtx.stroke();
+
         targetCtx.strokeStyle = colors.guide;
         targetCtx.lineWidth = 1;
         targetCtx.setLineDash([6, 6]);
         targetCtx.beginPath();
-        targetCtx.moveTo(20, Math.round(h * 0.72));
-        targetCtx.lineTo(w - 20, Math.round(h * 0.72));
+        targetCtx.moveTo(24, Math.round(h * 0.72) + 0.5);
+        targetCtx.lineTo(w - 24, Math.round(h * 0.72) + 0.5);
         targetCtx.stroke();
         targetCtx.setLineDash([]);
       }
@@ -197,7 +333,9 @@
     }
 
     function redraw() {
+      document.body.setAttribute("data-ui-mode", config.uiMode === "light" ? "light" : "dark");
       boardFrame.classList.toggle("whiteboard", config.theme === "whiteboard");
+      btnPen.querySelector("span").textContent = config.theme === "whiteboard" ? "Bút viết" : "Phấn viết";
       drawStrokesOn(ctx, canvas.width, canvas.height, true);
     }
 
@@ -206,7 +344,6 @@
       off.width = canvas.width;
       off.height = canvas.height;
       const offCtx = off.getContext("2d");
-      // Luôn xuất nền đen tuyệt đối (#000) và nét trắng tuyệt đối (#fff) khớp với dữ liệu huấn luyện CRNN
       drawStrokesOn(offCtx, off.width, off.height, false, true);
       return off.toDataURL("image/png");
     }
@@ -223,7 +360,7 @@
           postToStreamlit("streamlit:setComponentValue", { value: null });
           return;
         }
-        statusText.textContent = `Đã gửi ${strokes.length} nét vẽ`;
+        statusText.textContent = `Đã gửi ${strokes.length} nét`;
         postToStreamlit("streamlit:setComponentValue", {
           value: {
             dataUrl: exportPngDataUrl(),
@@ -235,7 +372,7 @@
       if (immediate) {
         emit();
       } else {
-        statusText.textContent = "Đang chờ hoàn tất nét viết...";
+        statusText.textContent = "Đang chờ hoàn tất nét viết";
         debounceTimer = setTimeout(emit, config.debounceMs);
       }
     }
@@ -287,7 +424,7 @@
       if (config.realtime) {
         sendToStreamlit(false);
       } else {
-        statusText.textContent = `Đã vẽ ${strokes.length} nét — bấm "Nhận dạng & Giải"`;
+        statusText.textContent = `${strokes.length} nét sẵn sàng`;
       }
     }
 
@@ -336,8 +473,9 @@
       }
       config.width = newW;
       config.height = newH;
-      config.strokeWidth = Number(args.strokeWidth || 6);
+      config.strokeWidth = Number(args.strokeWidth || 5);
       config.theme = args.theme || "blackboard";
+      config.uiMode = args.uiMode || "dark";
       config.realtime = args.realtime !== false;
       config.debounceMs = Number(args.debounceMs || 450);
       redraw();
