@@ -238,7 +238,7 @@ def main() -> None:
         with col_opt:
             use_photo_preprocess = st.checkbox(
                 "Chế độ ảnh chụp (Lọc Gaussian + Nhị phân hóa Otsu)",
-                value=True,
+                value=False,
                 help="Khử nhiễu hạt từ camera và tách nét mực khỏi nền giấy chụp không đều sáng.",
             )
 

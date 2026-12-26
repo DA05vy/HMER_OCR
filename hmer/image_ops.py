@@ -66,25 +66,37 @@ def ink_array(
     """Trả về mảng uint8 với nét chữ sáng trên nền tối.
 
     - denoise=True  : lọc Gaussian làm mượt nhiễu hạt (phù hợp ảnh chụp từ camera).
-    - binarize=True : nhị phân hóa tự động Otsu tách nét bút khỏi nền giấy.
+    - binarize=True : khử bóng nền chiếu sáng không đều + nhị phân hóa tự động Otsu
+                      (xử lý tốt cả ảnh chụp giấy tối / đổ bóng có độ sáng trung vị < 127).
     """
     gray = to_grayscale(load_image(img))
     if denoise:
         gray = gray.filter(ImageFilter.GaussianBlur(radius=1.0))
     arr = np.asarray(gray, dtype=np.uint8)
-    light_bg = float(np.median(arr)) > 127.0
 
     if binarize:
         # Ảnh gần như đồng nhất (bảng trống / giấy trắng) -> không khuếch đại nhiễu
         if int(arr.max()) - int(arr.min()) < 15:
             return np.zeros_like(arr)
-        thresh = otsu_threshold(arr)
-        mask = (arr <= thresh) if light_bg else (arr > thresh)
-        return np.where(mask, 255, 0).astype(np.uint8)
+        # Ước lượng nền sáng cục bộ bằng lọc Gaussian bán kính lớn để triệt tiêu bóng đổ
+        w, h = gray.size
+        bg_radius = max(15, min(w, h) // 12)
+        bg = np.asarray(gray.filter(ImageFilter.GaussianBlur(radius=bg_radius)), dtype=np.float32)
+        s_arr = arr.astype(np.float32)
+        dark_diff = np.clip(bg - s_arr, 0.0, 255.0)     # nét tối trên nền sáng / giấy bị tối bóng
+        bright_diff = np.clip(s_arr - bg, 0.0, 255.0)   # nét sáng trên nền tối (bảng đen)
+        # Tự nhận biết nét tối hay nét sáng dựa theo độ nổi bật cục bộ thay vì median > 127
+        is_dark_ink = float(np.percentile(dark_diff, 99.5)) >= float(np.percentile(bright_diff, 99.5))
+        ink_diff = (dark_diff if is_dark_ink else bright_diff).astype(np.uint8)
+        if int(ink_diff.max()) < 18:
+            return np.zeros_like(arr)
+        thresh = max(otsu_threshold(ink_diff), 18)
+        return np.where(ink_diff > thresh, 255, 0).astype(np.uint8)
 
     # Nền chiếm đa số pixel -> trung vị sáng nghĩa là nền trắng, cần đảo màu.
     # Với nền tối nhưng không đen tuyệt đối (như ảnh bảng đen xanh #14261d), trừ đi mức nền để nền về 0.
     median_val = float(np.median(arr))
+    light_bg = median_val > 127.0
     if light_bg:
         arr = 255 - arr
         bg = 255.0 - median_val

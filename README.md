@@ -91,3 +91,4 @@ flowchart LR
 - **Cấu trúc 1 chiều (CTC):** Mô hình đọc đặc trưng theo trục ngang nên xử lý tốt biểu thức trên một dòng và số mũ đơn giản (`^`), chưa hỗ trợ công thức 2 chiều lồng nhau như phân số xếp dọc, căn có gạch ngang dài, tích phân hay ma trận.
 - **Phạm vi ký hiệu (33 lớp):** Chỉ hỗ trợ `0–9`, biến `x, y, z`, hằng `pi`, phép toán `+ - * / = ( ) ^`, hàm `sqrt, sin, cos, tan, log`, và các dấu `<, >, <=, >=, !=`.
 - **Khoảng cách miền dữ liệu:** Dữ liệu huấn luyện ghép từ các ký hiệu đơn lẻ nên có thể giảm độ chính xác với chữ viết tay dính nét liền mạch hoặc ảnh chụp thiếu sáng/nghiêng nhiều.
+

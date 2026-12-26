@@ -89,6 +89,12 @@ def test_otsu_and_photo_preprocess():
     board_ink = ink_array(board, denoise=False, binarize=False)
     assert board_ink[0, 0] == 0 and board_ink[40, 100] > 240
 
+    # Ảnh chụp giấy bị tối bóng (median < 127, trên sáng ~160, dưới tối ~50) + nét mực tối ~10
+    grad = np.linspace(160, 50, 160, dtype=np.float32)[:, None] * np.ones((1, 300), dtype=np.float32)
+    grad[70:76, 80:220] = 10.0  # nét mực nằm ở vùng nền tối bóng
+    shadow_ink = ink_array(Image.fromarray(grad.astype(np.uint8), mode="L"), denoise=True, binarize=True)
+    assert shadow_ink[73, 150] == 255 and shadow_ink[10, 10] == 0 and shadow_ink[150, 10] == 0
+
 
 def test_synthetic_dataset_and_collate():
     vocab = Vocab()
