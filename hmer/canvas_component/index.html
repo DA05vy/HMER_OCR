@@ -54,6 +54,7 @@
       user-select: none;
     }
 
+    /* Outer shell 16px - 8px padding = 8px inner radius */
     .shell {
       background-color: var(--shell-bg);
       border: 1px solid var(--shell-border);
@@ -140,6 +141,7 @@
       color: var(--text-muted);
     }
 
+    /* Khung bảng xanh lá học sinh: viền gỗ trầm tinh tế */
     .board-frame {
       position: relative;
       width: 100%;
@@ -263,6 +265,7 @@
           guide: "rgba(20, 23, 21, 0.22)",
         };
       }
+      // Bảng chống lóa xanh lá của học sinh + phấn trắng
       return {
         bg: "#1E4D37",
         fg: "#F7F9F4",
@@ -280,6 +283,7 @@
       targetCtx.fillRect(0, 0, w, h);
 
       if (withGuides) {
+        // Lưới ô ly mờ kiểu bảng học sinh (bước 32px)
         targetCtx.strokeStyle = colors.grid;
         targetCtx.lineWidth = 1;
         targetCtx.beginPath();
@@ -293,6 +297,7 @@
         }
         targetCtx.stroke();
 
+        // Đường kẻ ngang nét đứt gợi ý dòng chính
         targetCtx.strokeStyle = colors.guide;
         targetCtx.lineWidth = 1;
         targetCtx.setLineDash([6, 6]);
@@ -344,6 +349,7 @@
       off.width = canvas.width;
       off.height = canvas.height;
       const offCtx = off.getContext("2d");
+      // Xuất nền đen tuyệt đối (#000) và nét trắng tuyệt đối (#fff) khớp với dữ liệu huấn luyện CRNN
       drawStrokesOn(offCtx, off.width, off.height, false, true);
       return off.toDataURL("image/png");
     }
