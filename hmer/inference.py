@@ -51,7 +51,7 @@ class Recognizer:
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             return RecognitionResult(tokens=[], text="", confidence=0.0, elapsed_ms=elapsed_ms)
 
-        x = ink_to_tensor(ink, self.config.img_height).unsqueeze(0).to(self.device)
+        x = ink_to_tensor(ink, self.config.img_height, drop_outliers=binarize).unsqueeze(0).to(self.device)
         widths = torch.tensor([x.shape[-1]], device=self.device)
         log_probs, lengths = self.model(x, widths)
         lp = log_probs[: int(lengths[0]), 0]  # (T, C)

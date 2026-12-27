@@ -229,10 +229,33 @@ def main():
         print(f"Tiếp tục từ epoch {start_epoch}")
     elif args.init_from:
         ckpt = torch.load(args.init_from, map_location=device, weights_only=False)
-        if ckpt.get("vocab") and ckpt["vocab"] != vocab.symbols:
-            raise SystemExit("Từ vựng của checkpoint --init-from không khớp với Vocab hiện tại")
-        model.load_state_dict(ckpt["model_state"])
-        print(f"Fine-tune từ trọng số: {args.init_from} (lr={args.lr}, epochs={args.epochs})")
+        old_syms = ckpt.get("vocab")
+        if not old_syms or old_syms == vocab.symbols:
+            model.load_state_dict(ckpt["model_state"])
+            print(f"Fine-tune từ trọng số: {args.init_from} (lr={args.lr}, epochs={args.epochs})")
+        else:
+            # Cho phép mở rộng từ vựng (ví dụ 33 lớp -> 35 lớp khi thêm ',', '!'):
+            # chép toàn bộ CNN + BiLSTM và các hàng trọng số của các ký hiệu cũ sang lớp đầu ra mới
+            old_vocab = Vocab(old_syms)
+            src_state = ckpt["model_state"]
+            dst_state = model.state_dict()
+            copied = 0
+            for k, v in src_state.items():
+                if k in dst_state and dst_state[k].shape == v.shape:
+                    dst_state[k].copy_(v)
+                    copied += 1
+            for param_name in ("rnn2.linear.weight", "rnn2.linear.bias"):
+                if param_name in src_state and param_name in dst_state:
+                    dst_state[param_name][vocab.blank_id].copy_(src_state[param_name][old_vocab.blank_id])
+                    for sym in old_vocab.symbols:
+                        if sym in vocab:
+                            dst_state[param_name][vocab.stoi[sym]].copy_(src_state[param_name][old_vocab.stoi[sym]])
+            model.load_state_dict(dst_state)
+            added = [s for s in vocab.symbols if s not in old_vocab.stoi]
+            print(
+                f"Mở rộng & fine-tune từ {args.init_from} ({len(old_vocab)} -> {len(vocab)} lớp, "
+                f"thêm mới: {added}, đã chép {copied} tensor khớp kích thước)"
+            )
 
     history_path = save_dir / "history.csv"
     if not args.resume and history_path.exists():

@@ -21,6 +21,7 @@ import sympy as sp
 from sympy.core.relational import Relational
 from sympy.parsing.sympy_parser import (
     convert_xor,
+    factorial_notation,
     implicit_multiplication_application,
     parse_expr,
     standard_transformations,
@@ -28,7 +29,11 @@ from sympy.parsing.sympy_parser import (
 
 from .normalizer import normalize_expression, split_relation, tokens_to_expression
 
-TRANSFORMATIONS = standard_transformations + (implicit_multiplication_application, convert_xor)
+TRANSFORMATIONS = standard_transformations + (
+    implicit_multiplication_application,
+    convert_xor,
+    factorial_notation,
+)
 
 X, Y, Z = sp.symbols("x y z")
 K_INT = sp.Symbol("k", integer=True)
@@ -892,9 +897,50 @@ class MathSolver:
               f"{_txt(lhs_d)} {REL_TEXT[op]} {_txt(rhs_d)}")
         symbols = lhs.free_symbols | rhs.free_symbols
         if not symbols:
-            ok = bool(rel(lhs, rhs))
+            lv, rv = sp.simplify(lhs), sp.simplify(rhs)
+            lv_num, rv_num = complex(lv.evalf(15)), complex(rv.evalf(15))
+
+            def _side_fmt(val: sp.Expr, cnum: complex) -> tuple[str, str]:
+                ltx, txt = sp.latex(val), _txt(val)
+                if not (val.is_Integer or val.is_Rational or isinstance(val, sp.Float)) and abs(cnum.imag) < 1e-12:
+                    approx = f"{cnum.real:.6g}"
+                    return rf"{ltx} \approx {approx}", f"{txt} ≈ {approx}"
+                return ltx, txt
+
+            lv_ltx, lv_txt = _side_fmt(lv, lv_num)
+            rv_ltx, rv_txt = _side_fmt(rv, rv_num)
+            r.add(
+                "Tính giá trị hai vế",
+                rf"\text{{VT}} = {lv_ltx},\quad \text{{VP}} = {rv_ltx}",
+                f"VT = {lv_txt}, VP = {rv_txt}",
+            )
+
+            try:
+                ok = bool(rel(lv, rv))
+            except TypeError:
+                if abs(lv_num.imag) >= 1e-12 or abs(rv_num.imag) >= 1e-12:
+                    raise ValueError("Không thể so sánh số phức trong bất đẳng thức")
+                a, b = lv_num.real, rv_num.real
+                cmp_map = {
+                    "<": a < b,
+                    ">": a > b,
+                    "<=": a <= b + 1e-12,
+                    ">=": a >= b - 1e-12,
+                    "!=": abs(a - b) > 1e-12,
+                }
+                ok = cmp_map[op]
+
+            lv_cmp = f"{lv_num.real:.6g}" if abs(lv_num.imag) < 1e-12 else _txt(lv)
+            rv_cmp = f"{rv_num.real:.6g}" if abs(rv_num.imag) < 1e-12 else _txt(rv)
+            verdict = "Đúng" if ok else "Sai"
+            r.add(
+                "So sánh hai vế",
+                rf"{lv_cmp} {REL_LATEX[op]} {rv_cmp} \Rightarrow \text{{{verdict}}}",
+                f"{lv_cmp} {REL_TEXT[op]} {rv_cmp} ⇒ {verdict}",
+            )
             r.solutions = [ok]
             r.answer_text = "Bất đẳng thức ĐÚNG" if ok else "Bất đẳng thức SAI"
+            r.answer_latex = rf"\text{{{verdict}}}"
             return
         if len(symbols) > 1:
             raise ValueError("Chỉ hỗ trợ bất phương trình một ẩn")

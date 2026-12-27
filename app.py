@@ -78,7 +78,7 @@ def render_recognition_and_solution(
         st.info("Chưa phát hiện nét chữ trên ảnh. Hãy viết rõ nét hơn hoặc kiểm tra lại ảnh đầu vào.")
         return
 
-    tensor = ink_to_tensor(ink, recognizer.config.img_height)
+    tensor = ink_to_tensor(ink, recognizer.config.img_height, drop_outliers=binarize)
     preview_img = tensor_to_pil(tensor)
     rec = recognizer.recognize(image, beam_width=beam_width, denoise=denoise, binarize=binarize)
 
@@ -175,8 +175,8 @@ def main() -> None:
         st.divider()
         st.subheader("📝 Ký hiệu hỗ trợ")
         st.markdown(
-            "- Số & biến: `0–9`, `x`, `y`, `z`, `pi`\n"
-            "- Phép toán: `+`, `-`, `*`, `/`, `=`, `(`, `)`, số mũ `^`\n"
+            "- Số & biến: `0–9`, dấu phẩy thập phân `,`, `x`, `y`, `z`, `pi`\n"
+            "- Phép toán: `+`, `-`, `*`, `/`, `=`, `(`, `)`, số mũ `^`, giai thừa `!`\n"
             "- Hàm & BPT: `sqrt`, `sin`, `cos`, `tan`, `log`, `<`, `>`, `<=`, `>=`, `!=`"
         )
         st.caption(
