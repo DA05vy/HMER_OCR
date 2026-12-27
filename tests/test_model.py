@@ -17,6 +17,7 @@ def test_vocab_tokenize_roundtrip():
     tokens = v.tokenize("2x^2+3sqrt(x)<=7")
     assert tokens == ["2", "x", "^", "2", "+", "3", "sqrt", "(", "x", ")", "<=", "7"]
     assert v.tokenize("2 x ^ 2 + 3 sqrt ( x ) <= 7") == tokens
+    assert v.tokenize("2,5+3!!=0") == ["2", ",", "5", "+", "3", "!", "!=", "0"]
     assert v.decode(v.encode(tokens)) == tokens
     assert v.blank_id == 0 and v.tokens[0] == "<blank>"
     with pytest.raises(ValueError):

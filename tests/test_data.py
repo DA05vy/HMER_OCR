@@ -95,6 +95,14 @@ def test_otsu_and_photo_preprocess():
     shadow_ink = ink_array(Image.fromarray(grad.astype(np.uint8), mode="L"), denoise=True, binarize=True)
     assert shadow_ink[73, 150] == 255 and shadow_ink[10, 10] == 0 and shadow_ink[150, 10] == 0
 
+    # Vệt bóng ở góc trên-trái hoặc chấm bụi tách rời phải bị bỏ qua khi drop_outliers=True
+    with_smudge = np.zeros((200, 400), dtype=np.uint8)
+    with_smudge[4:10, 8:40] = 255      # vệt bóng góc trên-trái
+    with_smudge[110:170, 30:370] = 255  # dòng công thức chính
+    from hmer.image_ops import crop_to_ink
+    cropped = crop_to_ink(with_smudge, drop_outliers=True)
+    assert cropped.shape == (60, 340)
+
 
 def test_synthetic_dataset_and_collate():
     vocab = Vocab()

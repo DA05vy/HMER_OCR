@@ -71,7 +71,9 @@ def ink_array(
     """
     gray = to_grayscale(load_image(img))
     if denoise:
-        gray = gray.filter(ImageFilter.GaussianBlur(radius=1.0))
+        # Ảnh độ phân giải nhỏ dùng bán kính lọc nhỏ để không làm bệt các chữ hẹp (như tan, sin)
+        blur_r = 0.5 if min(gray.size) < 220 else 0.9
+        gray = gray.filter(ImageFilter.GaussianBlur(radius=blur_r))
     arr = np.asarray(gray, dtype=np.uint8)
 
     if binarize:
@@ -112,13 +114,45 @@ def has_ink(arr: np.ndarray, threshold: int = 40) -> bool:
     return bool((arr > threshold).any())
 
 
-def crop_to_ink(arr: np.ndarray, threshold: int = 40) -> np.ndarray:
-    """Cắt sát vùng có nét chữ (arr: nét sáng trên nền tối)."""
+def crop_to_ink(arr: np.ndarray, threshold: int = 40, drop_outliers: bool = False) -> np.ndarray:
+    """Cắt sát vùng có nét chữ (arr: nét sáng trên nền tối).
+
+    Khi drop_outliers=True (chế độ ảnh chụp), bỏ qua các vệt bóng ở mép hoặc chấm bụi cô lập
+    tách rời khỏi dòng công thức chính bởi khoảng trống lớn.
+    """
     mask = arr > threshold
     if not mask.any():
         return arr
+
+    if drop_outliers:
+        row_counts = mask.sum(axis=1)
+        active = np.flatnonzero(row_counts > 0)
+        if active.size > 0:
+            # Gộp các hàng có nét chữ thành các dải ngang (cho phép khoảng hở nhỏ của dấu chấm i, !, =, số mũ)
+            max_gap = max(14, int(round(arr.shape[0] * 0.14)))
+            bands: list[tuple[int, int, int]] = []  # (r0, r1, total_ink)
+            r0 = r1 = int(active[0])
+            for r in active[1:]:
+                r = int(r)
+                if r - r1 <= max_gap:
+                    r1 = r
+                else:
+                    bands.append((r0, r1, int(row_counts[r0: r1 + 1].sum())))
+                    r0 = r1 = r
+            bands.append((r0, r1, int(row_counts[r0: r1 + 1].sum())))
+            if len(bands) > 1:
+                # Chỉ giữ dải chính có lượng mực lớn nhất (và các dải phụ đáng kể >= 25% lượng mực dải chính)
+                best_ink = max(b[2] for b in bands)
+                kept = [b for b in bands if b[2] >= best_ink * 0.25]
+                y_min = min(b[0] for b in kept)
+                y_max = max(b[1] for b in kept)
+                arr = arr[y_min: y_max + 1, :]
+                mask = arr > threshold
+
     rows = np.where(mask.any(axis=1))[0]
     cols = np.where(mask.any(axis=0))[0]
+    if rows.size == 0 or cols.size == 0:
+        return arr
     return arr[rows[0]: rows[-1] + 1, cols[0]: cols[-1] + 1]
 
 
@@ -127,9 +161,10 @@ def ink_to_tensor(
     img_height: int = 64,
     pad_ratio: float = 0.08,
     max_width: int = 2048,
+    drop_outliers: bool = False,
 ) -> torch.Tensor:
     """Mảng nét chữ (nét sáng trên nền tối) -> tensor (1, img_height, W) miền [0, 1]."""
-    arr = crop_to_ink(arr)
+    arr = crop_to_ink(arr, drop_outliers=drop_outliers)
     pad = max(2, int(round(arr.shape[0] * pad_ratio)))
     arr = np.pad(arr, ((pad, pad), (pad, pad)), constant_values=0)
     h, w = arr.shape
@@ -150,7 +185,13 @@ def preprocess_image(
 ) -> torch.Tensor:
     """Ảnh -> tensor (1, img_height, W) sẵn sàng đưa vào CRNN."""
     arr = ink_array(img, denoise=denoise, binarize=binarize)
-    return ink_to_tensor(arr, img_height=img_height, pad_ratio=pad_ratio, max_width=max_width)
+    return ink_to_tensor(
+        arr,
+        img_height=img_height,
+        pad_ratio=pad_ratio,
+        max_width=max_width,
+        drop_outliers=binarize,
+    )
 
 
 def tensor_to_pil(tensor: torch.Tensor) -> Image.Image:

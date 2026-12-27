@@ -35,6 +35,7 @@ KAGGLE_FOLDER_TO_TOKEN = {
     "X": "x", "x": "x", "y": "y", "z": "z",
     "+": "+", "-": "-", "times": "*", "div": "/", "forward_slash": "/", "=": "=",
     "(": "(", ")": ")",
+    ",": ",", "!": "!",
     "sqrt": "sqrt", "sin": "sin", "cos": "cos", "tan": "tan", "log": "log", "pi": "pi",
     "lt": "<", "gt": ">", "leq": "<=", "geq": ">=", "neq": "!=",
 }
@@ -310,10 +311,14 @@ class ExpressionGenerator:
             "arithmetic_paren": (self._arithmetic_paren, 0.9),
             "power": (self._power, 1.2),
             "sqrt": (self._sqrt, 2.0),
-            "inequality": (self._inequality, 1.8),
+            "inequality": (self._inequality, 2.8),
             "two_var": (self._two_var, 0.8),
             "pi_expr": (self._pi_expr, 1.8),
             "func": (self._func, 2.6),
+            "decimal": (self._decimal, 1.8),
+            "factorial": (self._factorial, 1.6),
+            "free_combo": (self._free_combo, 2.8),
+            "random_seq": (self._random_seq, 2.2),
         }
         if weights:
             for name, w in weights.items():
@@ -612,6 +617,119 @@ class ExpressionGenerator:
         mul = ["*"] if rng.random() < 0.55 else []
         return _digits(a) + mul + ["log", "(", v, ")", "="] + _digits(int(rng.integers(0, 10)))
 
+    @staticmethod
+    def _dec_num(rng, max_int: int = 19, max_frac_digits: int = 2) -> list[str]:
+        whole = int(rng.integers(0, max_int + 1))
+        n_frac = int(rng.integers(1, max_frac_digits + 1))
+        frac = int(rng.integers(1, 10 ** n_frac))
+        frac_str = str(frac).zfill(n_frac).rstrip("0") or "5"
+        return _digits(whole) + [","] + list(frac_str)
+
+    def _decimal(self, rng):  # biểu thức & phương trình chứa số thập phân dùng dấu phẩy ','
+        v = self._var(rng)
+        r = rng.random()
+        if r < 0.45:  # 2,5 + 1,5  hoặc  3,4 * 2
+            a = self._dec_num(rng, 15, 2)
+            op = _pick(rng, ["+", "-", "*", "/"])
+            b = self._dec_num(rng, 12, 1) if rng.random() < 0.7 else _digits(int(rng.integers(2, 15)))
+            return a + [op] + b
+        if r < 0.80:  # 0,5x + 2 = 4  hoặc  1,5x - 2,5 = 5
+            a = self._dec_num(rng, 9, 1)
+            b = self._dec_num(rng, 9, 1) if rng.random() < 0.45 else _digits(int(rng.integers(1, 15)))
+            c = self._dec_num(rng, 15, 1) if rng.random() < 0.35 else _digits(int(rng.integers(0, 20)))
+            op = _pick(rng, ["+", "-"])
+            return a + [v, op] + b + ["="] + c
+        # x + 2,5 = 6  hoặc  2x = 3,5
+        if rng.random() < 0.5:
+            return [v, _pick(rng, ["+", "-"])] + self._dec_num(rng, 12, 1) + ["="] + _digits(int(rng.integers(1, 20)))
+        return _digits(int(rng.integers(2, 9))) + [v, "="] + self._dec_num(rng, 15, 1)
+
+    def _factorial(self, rng):  # biểu thức & phương trình chứa giai thừa '!'
+        v = self._var(rng)
+        r = rng.random()
+        if r < 0.25:  # 5!
+            return _digits(int(rng.integers(1, 10))) + ["!"]
+        if r < 0.65:  # 4! + 3!, 5! - 2!, 6! / 4!, 3! * 2
+            a = int(rng.integers(1, 9))
+            b = int(rng.integers(1, 8))
+            op = _pick(rng, ["+", "-", "*", "/"])
+            if rng.random() < 0.65:
+                return _digits(a) + ["!", op] + _digits(b) + ["!"]
+            return _digits(a) + ["!", op] + _digits(int(rng.integers(1, 20)))
+        if r < 0.82:  # (2 + 3)!  hoặc  (5 - 2)!
+            a = int(rng.integers(1, 6))
+            b = int(rng.integers(1, 5))
+            return ["("] + _digits(a) + ["+"] + _digits(b) + [")", "!"]
+        # 3! + 2x = 10  hoặc  2x = 3! + 4 (tránh đặt '!' ngay trước '=' gây nhầm với '!=')
+        a = _pick(rng, [1, 2, 3])
+        k = int(rng.integers(2, 6))
+        c = int(rng.integers(0, 30))
+        var_term = [v] if a == 1 else _digits(a) + [v]
+        if rng.random() < 0.5:
+            return _digits(k) + ["!", _pick(rng, ["+", "-"])] + var_term + ["="] + _digits(c)
+        return var_term + ["="] + _digits(k) + ["!", _pick(rng, ["+", "-"])] + _digits(max(1, c))
+
+    def _free_atom(self, rng) -> list[str]:
+        """Sinh một mảnh biểu thức tự do để ghép tổ hợp bất kỳ (phá vỡ bias khuôn mẫu cố định)."""
+        v = self._var(rng)
+        r = rng.random()
+        if r < 0.22:  # hàm lượng giác / log với đối số đa dạng: cos(5pi), tan(pi/4), log(4), sin(x)
+            fn = _pick(rng, ["sin", "cos", "tan", "log"])
+            arg_r = rng.random()
+            if arg_r < 0.28:
+                arg = [v]
+            elif arg_r < 0.52:
+                arg = _digits(int(rng.integers(1, 20)))
+            elif arg_r < 0.76:
+                arg = _digits(int(rng.integers(2, 9))) + ["pi"]
+            else:
+                arg = ["pi", "/"] + _digits(_pick(rng, [2, 3, 4, 6]))
+            return [fn, "("] + arg + [")"]
+        if r < 0.36:  # căn thức
+            inner = [v] if rng.random() < 0.5 else _digits(int(rng.integers(2, 25)))
+            return ["sqrt", "("] + inner + [")"]
+        if r < 0.52:  # tổng/hiệu/tích 2 hạng tử ngắn: 1+7, 2x-3, x+1
+            if rng.random() < 0.5:
+                return _digits(int(rng.integers(1, 15))) + [_pick(rng, ["+", "-", "*"])] + _digits(int(rng.integers(1, 15)))
+            a = _pick(rng, [1, 2, 3, 4])
+            head = [v] if a == 1 else _digits(a) + [v]
+            return head + [_pick(rng, ["+", "-"])] + _digits(int(rng.integers(1, 12)))
+        if r < 0.66:  # số thập phân hoặc giai thừa
+            if rng.random() < 0.5:
+                return self._dec_num(rng, 12, 1)
+            return _digits(int(rng.integers(2, 8))) + ["!"]
+        if r < 0.80:  # lũy thừa hoặc ẩn
+            if rng.random() < 0.5:
+                return [v, "^", str(int(rng.integers(2, 4)))]
+            return [v]
+        # hằng số / pi
+        return ["pi"] if rng.random() < 0.35 else _digits(int(rng.integers(0, 30)))
+
+    def _free_combo(self, rng):  # tổ hợp tự do: log(4) > cos(5pi), tan(pi/4) = 1 + 7, x + sin(x) = 7...
+        left = self._free_atom(rng)
+        if rng.random() < 0.35:
+            left = left + [_pick(rng, ["+", "-"])] + self._free_atom(rng)
+        rel = _pick(rng, ["=", "=", "<", ">", "<=", ">=", "!="])
+        right = self._free_atom(rng)
+        # Tránh đặt '!' ngay trước '=' gây nhầm với '!='
+        if left[-1] == "!" and rel == "=":
+            rel = _pick(rng, ["<", ">", "<=", ">="])
+        return left + [rel] + right
+
+    def _random_seq(self, rng):  # chuỗi ký hiệu ngẫu nhiên giúp CNN+BiLSTM đọc đúng từng nét, không học vẹt template
+        pool = sorted((self.available if self.available is not None else set(DEFAULT_TOKENS)) - VIRTUAL_TOKENS)
+        if not pool:
+            return ["0"]
+        length = int(rng.integers(4, min(13, self.max_tokens + 1)))
+        seq: list[str] = []
+        for _ in range(length):
+            tok = _pick(rng, pool)
+            # Tránh tạo chuỗi '!' đứng ngay trước '=' (khớp thành '!=')
+            if seq and seq[-1] == "!" and tok == "=":
+                tok = _pick(rng, [t for t in pool if t != "="] or pool)
+            seq.append(tok)
+        return seq
+
 
 # ======================================================================================
 # 3. Ghép ký hiệu thành ảnh biểu thức
@@ -625,17 +743,19 @@ class TokenStyle:
 
 DEFAULT_STYLE = TokenStyle(1.0, 1.0, 0.5)
 _OP_STYLE = TokenStyle(0.6, 0.6, 0.55)
-_FUNC_STYLE = TokenStyle(0.85, 3.8, 0.54)
+_FUNC_STYLE = TokenStyle(0.95, 3.8, 0.52)
 TOKEN_STYLES: dict[str, TokenStyle] = {
-    "x": TokenStyle(0.75, 0.85, 0.58),
-    "z": TokenStyle(0.72, 0.85, 0.60),
-    "y": TokenStyle(0.92, 0.85, 0.65),
+    "x": TokenStyle(0.80, 0.85, 0.56),
+    "z": TokenStyle(0.76, 0.85, 0.58),
+    "y": TokenStyle(0.95, 0.85, 0.64),
     "pi": TokenStyle(0.88, 0.95, 0.56),
     "+": _OP_STYLE, "*": TokenStyle(0.5, 0.5, 0.55), "/": TokenStyle(0.85, 0.65, 0.52),
     "-": TokenStyle(0.2, 0.65, 0.55),
     "=": TokenStyle(0.45, 0.70, 0.55),
     "<": _OP_STYLE, ">": _OP_STYLE, "<=": _OP_STYLE, ">=": _OP_STYLE, "!=": _OP_STYLE,
-    "(": TokenStyle(1.3, 0.45, 0.5), ")": TokenStyle(1.3, 0.45, 0.5),
+    "(": TokenStyle(1.12, 0.45, 0.5), ")": TokenStyle(1.12, 0.45, 0.5),
+    ",": TokenStyle(0.32, 0.25, 0.88),
+    "!": TokenStyle(1.0, 0.35, 0.50),
     "sqrt": TokenStyle(1.15, 1.85, 0.48),
     "sin": _FUNC_STYLE, "cos": _FUNC_STYLE, "tan": _FUNC_STYLE, "log": _FUNC_STYLE,
 }
@@ -708,8 +828,21 @@ class ExpressionRenderer:
         if superscript:
             scale *= 0.55
         if aug:
-            sx = scale * rng.uniform(0.82, 1.18)
-            sy = scale * rng.uniform(0.85, 1.15)
+            sx = scale * rng.uniform(0.80, 1.22)
+            sy = scale * rng.uniform(0.82, 1.20)
+            # Mô phỏng người viết tay có ký tự cao/to bất đều nhau (ví dụ L, >, 7 cao hơn cos, pi)
+            if rng.random() < 0.25:
+                uneven = rng.uniform(0.72, 1.38)
+                sx *= uneven
+                sy *= uneven
+            if tok in ("<", ">", "<=", ">="):
+                rel_boost = rng.uniform(0.90, 1.45)
+                sx *= rel_boost
+                sy *= rel_boost
+            if tok in ("(", ")"):
+                # Cho phép ngoặc viết tay cao ngang chữ thường (0.78x) đến cao hẳn (1.25x) và hơi hẹp/thẳng hơn
+                sy *= rng.uniform(0.78, 1.25)
+                sx *= rng.uniform(0.65, 1.15)
             # Ảnh cụm 3 chữ trong Kaggle (đặc biệt 'log' với w/h ≈ 0.84) bị nén vuông hẹp hơn chữ viết tay tự nhiên
             if tok in ("sin", "cos", "tan", "log"):
                 if (w / max(1, h)) < 1.3:
@@ -740,8 +873,8 @@ class ExpressionRenderer:
             gap = rng.uniform(0.0, 0.08) * H if aug else 0.04 * H
             min_slot = 0.3 * H * 0.55
         else:
-            cy = style.cy * H + (rng.normal(0, 0.03 * H) if aug else 0.0)
-            gap = rng.uniform(0.05, 0.38) * H if aug else 0.15 * H
+            cy = style.cy * H + (rng.normal(0, 0.045 * H) if aug else 0.0)
+            gap = rng.uniform(0.0, 0.38) * H if aug else 0.15 * H
             min_slot = 0.3 * H
         cursor += gap
         slot = max(nw, min_slot)  # ký hiệu hẹp (1, -) vẫn chiếm đủ chỗ cho CTC
